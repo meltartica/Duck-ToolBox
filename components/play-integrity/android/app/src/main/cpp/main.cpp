@@ -48,11 +48,14 @@ public:
         if(settings.spoofProps || injectJava) duck::keep_pthread_keys();
         const bool propertyHook=settings.spoofProps && !settings.properties.empty() && hooks.install(settings);
         if(injectJava) java.initialize(env,std::move(dex),settings);
-        const char *planned = settings.spoofProps
-            ? pif::propertyOverride(settings.properties, "ro.product.first_api_level")
-            : nullptr;
+        const char *propertyPath = "disabled";
+        if (settings.spoofProps) {
+            if (propertyHook) propertyPath = "callback";
+            else if (settings.properties.empty()) propertyPath = "no_rules";
+            else propertyPath = "unavailable";
+        }
         pif::observe(env,raw,process,boot,start,propertyHook,0,0,
-                     pif::observationPlan(settings, planned));
+                     pif::observationPlan(settings), propertyPath);
         std::string().swap(raw);
         LOGD("Specialization initialized for %s",process.c_str());
     }
