@@ -16,6 +16,7 @@ duck-core = { path = "crates/duck-core" }
 duck-platform = { path = "crates/duck-platform" }
 duck-system = { path = "crates/duck-system" }
 duck-play-integrity = { path = "crates/duck-play-integrity" }
+duck-freekeybox = { path = "crates/duck-freekeybox" }
 duck-tricky-store = { path = "crates/duck-tricky-store" }
 
 anyhow = "1.0.104"
