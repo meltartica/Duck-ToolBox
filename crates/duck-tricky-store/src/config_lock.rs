@@ -20,8 +20,14 @@ pub(crate) fn acquire(ctx: &Context) -> Result<ConfigLock> {
         .read(true)
         .write(true)
         .open(ctx.paths.var_dir.join("tricky-store-config.lock"))?;
-    file.try_lock()
-        .context("keystore configuration is busy; retry after the current operation")?;
+    if let Err(error) = duck_core::fs::try_lock_exclusive(&file) {
+        if error.kind() == std::io::ErrorKind::WouldBlock {
+            return Err(anyhow::anyhow!(
+                "keystore configuration is busy; retry after the current operation"
+            ));
+        }
+        return Err(anyhow::Error::new(error).context("acquire keystore configuration lock"));
+    }
     Ok(ConfigLock(file))
 }
 

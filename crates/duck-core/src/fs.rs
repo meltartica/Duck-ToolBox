@@ -8,6 +8,57 @@ use std::{
 
 use anyhow::{Context, Result, anyhow, bail};
 
+/// Exclusive, non-blocking whole-file lock for single-writer CLI sections. Uses POSIX
+/// `fcntl` record locks on Unix: some Android `/data` bind overlays reject `flock` with
+/// `EIO` even for root, while `fcntl` locks work everywhere ART works. A `WouldBlock`
+/// error means another process holds the lock; other errors are real failures.
+#[cfg(unix)]
+pub fn try_lock_exclusive(file: &File) -> std::io::Result<()> {
+    use std::os::unix::io::AsRawFd;
+
+    // `struct flock` on 64-bit Linux/bionic: l_type and l_whence are `short`, the
+    // offsets and lengths are `off_t` (i64), and l_pid is `pid_t` (i32).
+    #[repr(C)]
+    #[allow(unsafe_code)]
+    struct Flock {
+        l_type: i16,
+        l_whence: i16,
+        l_start: i64,
+        l_len: i64,
+        l_pid: i32,
+    }
+    #[allow(unsafe_code)]
+    unsafe extern "C" {
+        fn fcntl(fd: i32, cmd: i32, arg: *mut Flock) -> i32;
+    }
+    let mut lock = Flock {
+        l_type: 2,   // F_WRLCK
+        l_whence: 0, // SEEK_SET
+        l_start: 0,
+        l_len: 0, // whole file
+        l_pid: 0,
+    };
+    // SAFETY: F_SETLK takes a valid `struct flock` for this descriptor and retains no
+    // pointers after the call.
+    #[allow(unsafe_code)]
+    let result = unsafe { fcntl(file.as_raw_fd(), 6, &mut lock) }; // F_SETLK
+    if result == 0 {
+        return Ok(());
+    }
+    let error = std::io::Error::last_os_error();
+    if matches!(error.kind(), ErrorKind::WouldBlock) {
+        return Err(error);
+    }
+    Err(error)
+}
+
+/// Same exclusive lock on Windows host builds, via the standard `flock` wrapper.
+#[cfg(not(unix))]
+pub fn try_lock_exclusive(file: &File) -> std::io::Result<()> {
+    use std::io::Error;
+    file.try_lock().map_err(Error::from)
+}
+
 /// Reads a UTF-8 file, returning `None` when it does not exist.
 pub fn read_optional(path: &Path) -> Result<Option<String>> {
     match fs::read_to_string(path) {

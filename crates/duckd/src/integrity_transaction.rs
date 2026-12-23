@@ -4,6 +4,7 @@ use clap::{Args, Subcommand};
 use duck_core::{BoxFuture, ClapFeature, CommandResult, Context, FeatureInfo, IntoCommandResult};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use std::io::ErrorKind;
 use std::{fs, io::Read, path::PathBuf};
 
 pub static FEATURE: ClapFeature<Command> = ClapFeature::new(
@@ -83,8 +84,13 @@ impl Store {
             .read(true)
             .write(true)
             .open(dir.join("lock"))?;
-        lock.try_lock()
-            .context("configuration transaction is busy")?;
+        if let Err(error) = duck_core::fs::try_lock_exclusive(&lock) {
+            if error.kind() == ErrorKind::WouldBlock {
+                return Err(anyhow::anyhow!("configuration transaction is busy")
+                    .context("another writer holds the journal lock"));
+            }
+            return Err(anyhow::Error::new(error).context("acquire configuration journal lock"));
+        }
         Ok(Self {
             path: dir.join("journal.json"),
             _lock: lock,

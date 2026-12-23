@@ -120,8 +120,36 @@ impl Lock {
             options.mode(0o600);
         }
         let file = options.open(path)?;
-        file.try_lock()
-            .map_err(|error| anyhow::anyhow!("engine is busy: {error}"))?;
+        // POSIX `fcntl` locks: Android `/data` bind overlays reject `flock` with EIO
+        // even for root, while `fcntl` locks work everywhere ART works.
+        #[cfg(unix)]
+        let lock_result: std::io::Result<()> = {
+            use std::os::unix::io::AsRawFd;
+            let mut lock = libc::flock {
+                l_type: libc::F_WRLCK as libc::c_short,
+                l_whence: libc::SEEK_SET as libc::c_short,
+                l_start: 0,
+                l_len: 0, // whole file
+                l_pid: 0,
+            };
+            // SAFETY: F_SETLK takes a valid `struct flock` for this descriptor and
+            // retains no pointers after the call.
+            let result = unsafe { libc::fcntl(file.as_raw_fd(), libc::F_SETLK, &mut lock) };
+            if result == 0 {
+                Ok(())
+            } else {
+                Err(std::io::Error::last_os_error())
+            }
+        };
+        #[cfg(not(unix))]
+        let lock_result: std::io::Result<()> = file.try_lock().map_err(std::io::Error::from);
+        lock_result.map_err(|error| {
+            if error.kind() == std::io::ErrorKind::WouldBlock {
+                anyhow::anyhow!("engine is busy: another engine command holds the lock")
+            } else {
+                anyhow::anyhow!("acquire engine lock: {error}")
+            }
+        })?;
         Ok(Self { _file: file })
     }
 }
