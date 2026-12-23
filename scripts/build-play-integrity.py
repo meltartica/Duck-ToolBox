@@ -68,10 +68,6 @@ def dependencies():
     value = linker.read_text()
     if "sh_linker_init_dummy" not in value:
         linker.write_text(value.replace("sh_linker_init", "sh_linker_init_dummy"))
-    symbols = VENDOR / "shadowhook/shadowhook/src/main/cpp/third_party/xdl/xdl.c"
-    value = symbols.read_text()
-    if '#include "xdl-prefix.inc"' not in value:
-        symbols.write_text(value + '\n// Modified 2026-10-31: expose ART prefix lookup.\n#include "xdl-prefix.inc"\n')
 
 
 def source_revision():
