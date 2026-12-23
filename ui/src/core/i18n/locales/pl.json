@@ -41,8 +41,7 @@
     "missing": "Brak w tej kompilacji",
     "outdated": "Zaktualizuj moduł",
     "checking": "Sprawdzanie…",
-    "noHost": "Otwórz Duck ToolBox z poziomu KernelSU, APatch lub aplikacji WebUI, aby uruchomić narzędzia.",
-    "confirmTitle": "Zanim przejdziesz dalej"
+    "noHost": "Otwórz Duck ToolBox z poziomu KernelSU, APatch lub aplikacji WebUI, aby uruchomić narzędzia."
   },
   "settings": {
     "appearance": "Wygląd",

@@ -9,7 +9,6 @@
 #include "transport.hpp"
 #include "settings.hpp"
 #include "property_hook.hpp"
-#include "private_properties.hpp"
 #include "pthread_keys.hpp"
 #include "java_injection.hpp"
 #include "observation.hpp"
@@ -41,18 +40,15 @@ public:
         settings=pif::settings(std::move(config),process=="com.android.vending");
         if (settings.injectDex() && dex.empty()) { LOGD("Configured DEX payload unavailable"); unload(); return; }
         if (!settings.injectDex()) std::vector<char>().swap(dex);
-        if (settings.fullInjection && settings.spoofProps) privateProperties.prepare(settings);
         ready=true;
     }
     void postAppSpecialize(const zygisk::AppSpecializeArgs *) override {
         if(!ready) return;
         const bool injectJava=settings.injectJava();
         if(settings.spoofProps || injectJava) duck::keep_pthread_keys();
-        const auto requested=privateProperties.size();
-        const bool propertyHook=settings.spoofProps && !requested && !settings.properties.empty() && hooks.install(settings);
+        const bool propertyHook=settings.spoofProps && !settings.properties.empty() && hooks.install(settings);
         if(injectJava) java.initialize(env,std::move(dex),settings);
-        pif::observe(env,raw,process,boot,start,propertyHook,requested,privateProperties.matching());
-        privateProperties={};
+        pif::observe(env,raw,process,boot,start,propertyHook,0,0);
         std::string().swap(raw);
         LOGD("Specialization initialized for %s",process.c_str());
     }
@@ -67,7 +63,6 @@ private:
     std::vector<char> dex;
     pif::Settings settings;
     pif::PropertyHook hooks;
-    pif::PrivateProperties privateProperties;
     pif::JavaInjection java;
 };
 extern "C" void duck_pif_module_entry(zygisk::internal::api_table *table, JNIEnv *env) {

@@ -1,14 +1,12 @@
 <script setup lang="ts">
 import { useQuery } from "@tanstack/vue-query"
-import { useSessionStorage } from "@vueuse/core"
 import { MonitorSmartphone } from "@lucide/vue"
-import { computed, ref } from "vue"
+import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRouter } from "vue-router"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { ItemGroup } from "@/components/ui/item"
-import ConfirmDialog from "@/core/components/ConfirmDialog.vue"
 import SectionCard from "@/core/components/SectionCard.vue"
 import { bridge } from "@/core/bridge"
 import { featureManifest } from "@/core/duckd"
@@ -41,31 +39,6 @@ const groups = computed(() =>
 function state(feature: FeatureDefinition) {
   return hostAvailable ? availability(feature, manifest.data.value) : "available"
 }
-
-const acknowledged = useSessionStorage<string[]>("duck-toolbox/acknowledged", [])
-const pending = ref<FeatureDefinition | null>(null)
-const confirmOpen = computed({
-  get: () => pending.value !== null,
-  set: (value) => {
-    if (!value) pending.value = null
-  },
-})
-
-function open(feature: FeatureDefinition) {
-  if (feature.confirmOpen && !acknowledged.value.includes(feature.id)) {
-    pending.value = feature
-    return
-  }
-  void router.push(`/${feature.id}`)
-}
-
-function confirm() {
-  const feature = pending.value
-  if (!feature) return
-  acknowledged.value = [...acknowledged.value, feature.id]
-  pending.value = null
-  void router.push(`/${feature.id}`)
-}
 </script>
 
 <template>
@@ -89,17 +62,9 @@ function confirm() {
           :key="feature.id"
           :feature="feature"
           :availability="state(feature)"
-          @open="open"
+          @open="(feature: FeatureDefinition) => router.push(`/${feature.id}`)"
         />
       </ItemGroup>
     </SectionCard>
-
-    <ConfirmDialog
-      v-model:open="confirmOpen"
-      :title="t('core.home.confirmTitle')"
-      :description="pending ? t(`${pending.namespace}.meta.warning`) : ''"
-      :confirm-label="t('core.actions.continue')"
-      @confirm="confirm"
-    />
   </div>
 </template>

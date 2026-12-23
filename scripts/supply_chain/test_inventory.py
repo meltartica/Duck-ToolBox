@@ -27,7 +27,7 @@ class InventoryTests(unittest.TestCase):
     def test_pnpm_stream_and_source_evidence_are_complete(self):
         packages = expected_packages(self.root)
         self.assertEqual(
-            packages[LOCKFILES[4]], {("pnpm", "12.16.1"), ("@scope/app", "1.0.0")}
+            packages[LOCKFILES[2]], {("pnpm", "12.16.1"), ("@scope/app", "1.0.0")}
         )
         validate_inventory(inventory(self.root), self.root)
 
@@ -52,7 +52,7 @@ class InventoryTests(unittest.TestCase):
             validate_inventory(document, self.root)
 
     def test_unknown_lockfile_schema_is_rejected(self):
-        path = self.root / LOCKFILES[4]
+        path = self.root / LOCKFILES[2]
         path.write_text(path.read_text().replace("'9.0'", "'10.0'"))
         with self.assertRaisesRegex(ValueError, "schema"):
             expected_packages(self.root)
@@ -117,9 +117,8 @@ class InventoryTests(unittest.TestCase):
             )
         )
 
-    def test_tini_corruption_and_mismatched_component_sources_stop_generation(self):
+    def test_mismatched_component_sources_stop_generation(self):
         for name, content, message in [
-            ("bin/tini-arm64", b"corrupt", "Tini"),
             (
                 "play-integrity/build.json",
                 json.dumps({"source_commit": "b" * 40}),

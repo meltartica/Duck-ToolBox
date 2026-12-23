@@ -41,8 +41,7 @@
     "missing": "Absent de ce build",
     "outdated": "Mise à jour requise",
     "checking": "Vérification…",
-    "noHost": "Ouvrez Duck ToolBox depuis KernelSU, APatch ou une application WebUI pour utiliser les outils.",
-    "confirmTitle": "Avant de continuer"
+    "noHost": "Ouvrez Duck ToolBox depuis KernelSU, APatch ou une application WebUI pour utiliser les outils."
   },
   "settings": {
     "appearance": "Apparence",

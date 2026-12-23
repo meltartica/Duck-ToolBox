@@ -17,7 +17,7 @@ for (const host of [
           exec(command: string, _options: string, callback: string) {
             const valid = command.startsWith(`'${wrapper}' `)
             if (valid) document.documentElement.setAttribute("data-lite-wrapper", wrapper)
-            const contracts = { "tricky-store": 1, rkp: 3, "rkp-device": 7 }
+            const contracts = { "tricky-store": 1 }
             const features = Object.entries(contracts).map(([id, contract]) => ({
               id,
               summary: id,
@@ -43,12 +43,10 @@ for (const host of [
       await expect(page).toHaveURL(/#\/tricky-store$/)
       return
     }
-    for (const title of [/Tricky Store/, /RKP Workbench/, /Device RKP Issuer/]) {
-      await expect(page.getByRole("button", { name: title })).toBeEnabled()
-    }
+    await expect(page.getByRole("button", { name: /Tricky Store/ })).toBeEnabled()
     await expect(
       page.getByRole("button", {
-        name: /Play Integrity|Device Faker|Miscellaneous|Module & updates/,
+        name: /Play Integrity|Device Faker|Miscellaneous|RKP|Module & updates/,
       }),
     ).toHaveCount(0)
   })

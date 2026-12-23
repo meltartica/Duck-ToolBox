@@ -41,8 +41,7 @@
     "missing": "غير متوفر في هذا الإصدار",
     "outdated": "يرجى تحديث الوحدة",
     "checking": "جارٍ التحقق…",
-    "noHost": "افتح Duck ToolBox من KernelSU أو APatch أو أحد تطبيقات WebUI لتشغيل الأدوات.",
-    "confirmTitle": "قبل المتابعة"
+    "noHost": "افتح Duck ToolBox من KernelSU أو APatch أو أحد تطبيقات WebUI لتشغيل الأدوات."
   },
   "settings": {
     "appearance": "المظهر",

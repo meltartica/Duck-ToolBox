@@ -1,7 +1,7 @@
 //! Feature-agnostic runtime shared by every Duck ToolBox crate.
 //!
 //! Features depend on this crate, never on each other. Anything that knows about a
-//! specific tool (RKP, Tricky Store, ...) belongs in that tool's crate instead.
+//! specific tool (Tricky Store, Play Integrity, ...) belongs in that tool's crate instead.
 
 pub mod command;
 pub mod envelope;

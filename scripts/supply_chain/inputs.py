@@ -16,8 +16,6 @@ GRADLE_LOCKFILE = "components/play-integrity/android/app/gradle.lockfile"
 LOCKFILES = (
     "Cargo.lock",
     "components/play-integrity/Cargo.lock",
-    "components/device-faker/engine/Cargo.lock",
-    "components/device-faker/manager/Cargo.lock",
     PNPM_LOCKFILE,
     GRADLE_LOCKFILE,
 )

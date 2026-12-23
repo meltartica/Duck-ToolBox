@@ -41,8 +41,7 @@
     "missing": "此版本未包含",
     "outdated": "請更新模組",
     "checking": "檢查中…",
-    "noHost": "請從 KernelSU、APatch 或 WebUI 應用程式開啟 Duck ToolBox 以執行工具。",
-    "confirmTitle": "繼續之前"
+    "noHost": "請從 KernelSU、APatch 或 WebUI 應用程式開啟 Duck ToolBox 以執行工具。"
   },
   "settings": {
     "appearance": "外觀",

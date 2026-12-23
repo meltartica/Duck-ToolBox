@@ -41,8 +41,7 @@
     "missing": "このビルドに未搭載",
     "outdated": "要モジュール更新",
     "checking": "確認中…",
-    "noHost": "ツールを実行するには、KernelSU、APatch、または WebUI アプリから Duck ToolBox を開いてください。",
-    "confirmTitle": "続行する前に"
+    "noHost": "ツールを実行するには、KernelSU、APatch、または WebUI アプリから Duck ToolBox を開いてください。"
   },
   "settings": {
     "appearance": "外観",

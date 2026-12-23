@@ -41,8 +41,7 @@
     "missing": "Нет в этой сборке",
     "outdated": "Обновите модуль",
     "checking": "Проверка…",
-    "noHost": "Откройте Duck ToolBox через KernelSU, APatch или приложение WebUI, чтобы запускать инструменты.",
-    "confirmTitle": "Прежде чем продолжить"
+    "noHost": "Откройте Duck ToolBox через KernelSU, APatch или приложение WebUI, чтобы запускать инструменты."
   },
   "settings": {
     "appearance": "Внешний вид",

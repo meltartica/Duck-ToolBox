@@ -4,7 +4,7 @@ id: duck-toolbox
 name: Duck ToolBox
 summary: >-
   Android attestation toolbox with a Tricky Store, TEESimulator and OhMyKeymint
-  manager, RKP workbench and Qualcomm device ID provisioning in one WebUI.
+  manager in one WebUI.
 description: README.md
 license: MIT
 homepage: https://github.com/eltavine/Duck-ToolBox

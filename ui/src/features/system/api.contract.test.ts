@@ -21,18 +21,9 @@ describe.skipIf(!hasDuckd)("system API against the real duckd", CONTRACT, () => 
     const manifest = await featureManifest()
     expect(manifest.features.map((feature) => feature.id)).toEqual([
       "integrity-transaction",
-      "rkp",
-      "rkp-device",
-      "tee-attestation",
-      "device-ids",
       "tricky-store",
       "play-integrity",
-      "device-faker",
       "system",
-      "kernel-modules",
-      "zram",
-      "linux-env",
-      "misc",
     ])
   })
 

@@ -41,8 +41,7 @@
     "missing": "Không có trong bản này",
     "outdated": "Cần cập nhật module",
     "checking": "Đang kiểm tra…",
-    "noHost": "Hãy mở Duck ToolBox từ KernelSU, APatch hoặc một ứng dụng WebUI để sử dụng các công cụ.",
-    "confirmTitle": "Trước khi tiếp tục"
+    "noHost": "Hãy mở Duck ToolBox từ KernelSU, APatch hoặc một ứng dụng WebUI để sử dụng các công cụ."
   },
   "settings": {
     "appearance": "Giao diện",

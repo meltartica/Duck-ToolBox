@@ -20,10 +20,23 @@ const frame = useTemplateRef<HTMLIFrameElement>("frame")
 const loading = ref(true)
 const source = computed(() => `${REPO_ORIGIN}/${locale.value}`)
 
-const install = useKeyboxInstall((url: string) => trickyStoreApi.keyboxFetch(url), {
-  success: "ta.prompt_keybox_repo_set",
-  failure: "ta.prompt_keybox_repo_set_error",
-})
+const install = useKeyboxInstall(
+  async (url: string) => {
+    try {
+      // Download tokens bind to the browsing session, so fetch in the WebView like
+      // upstream Tricky Addon does; the backend fetch stays as the fallback.
+      const response = await fetch(url)
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      return await trickyStoreApi.keyboxImport(await response.text())
+    } catch {
+      return trickyStoreApi.keyboxFetch(url)
+    }
+  },
+  {
+    success: "ta.prompt_keybox_repo_set",
+    failure: "ta.prompt_keybox_repo_set_error",
+  },
+)
 
 // Keep offering the handshake until the site acknowledges it.
 const handshake = useIntervalFn(

@@ -16,8 +16,6 @@ class InstallGuards(unittest.TestCase):
             root = Path(directory)
             shutil.copy2(ROOT / "module/customize.sh", root / "customize.sh")
             shutil.copy2(ROOT / "module/identity.sh", root / "identity.sh")
-            if edition == "duck-toolbox":
-                shutil.copy2(ROOT / "module/device-faker.sh", root / "device-faker.sh")
             (root / "module.prop").write_text(f"id={edition}\n")
             (root / "util_functions.sh").write_text('''
 . "$MODPATH/identity.sh"
@@ -58,11 +56,10 @@ abort() { printf '%s\\n' "$*"; exit 1; }
         self.assertIn("API 26", result.stdout)
         self.assertFalse(prepared)
 
-    def test_lite_installs_without_device_faker_setup(self):
+    def test_lite_installs_without_full_only_steps(self):
         result, prepared = self.install("arm64", 26, "duck-toolbox-lite")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertTrue(prepared)
-        self.assertNotIn("Device Faker", result.stdout)
 
     def test_other_edition_blocks_install_before_runtime_changes(self):
         for edition in ("duck-toolbox", "duck-toolbox-lite"):

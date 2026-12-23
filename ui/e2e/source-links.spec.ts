@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures"
 
-for (const feature of ["play-integrity", "device-faker"]) {
+for (const feature of ["play-integrity"]) {
   test(`${feature} opens the matching repository source instead of a bundled archive`, async ({
     page,
     open,
@@ -12,7 +12,6 @@ for (const feature of ["play-integrity", "device-faker"]) {
       }
     })
     await open(`/${feature}`)
-    if (feature === "device-faker") await page.locator("summary").last().click()
     const link = page.getByRole("link", { name: "Corresponding source", exact: true })
     await expect(link).toHaveAttribute(
       "href",

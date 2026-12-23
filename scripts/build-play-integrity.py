@@ -6,7 +6,6 @@ import json
 import os
 from pathlib import Path
 import shutil
-import sys
 import subprocess
 import tarfile
 import urllib.request
@@ -109,13 +108,9 @@ def main():
         "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER": str(linker),
         "CC_aarch64_linux_android": str(linker),
         "AR_aarch64_linux_android": str(toolchain / ("llvm-ar.exe" if os.name == "nt" else "llvm-ar")),
+        "DUCK_RUNTIME_DIR": str(ROOT / "components/zygisk-runtime"),
     })
     run("cargo", "build", "--locked", "--release", "--manifest-path", ENGINE / "Cargo.toml", "--target-dir", ROOT / "target/pif-engine", "--target", target, env=env)
-    run(sys.executable, ROOT / "scripts/build-device-faker.py", "--sdk", args.sdk)
-    env.update({"DUCK_RUNTIME_DIR": str(ROOT / "components/zygisk-runtime"),
-                "DUCK_LANGUAGE_DIR": str(ROOT / "components/language-spoof"),
-                "DUCK_FAKER_LIBRARY": str(ROOT / "target/device-faker/libdevicefaker.a"),
-                "DUCK_FAKER_JAVA": str(ROOT / "components/device-faker/java")})
     wrapper = ENGINE / "android/gradlew"
     gradle_command = [wrapper.with_suffix(".bat")] if os.name == "nt" else ["sh", wrapper]
     run(*gradle_command, "--no-daemon", "assembleRelease", cwd=wrapper.parent, env=env)
@@ -127,7 +122,6 @@ def main():
     shutil.copy2(ROOT / f"target/pif-engine/{target}/release/pif-engine", payload / "pif-engine")
     dex = ENGINE / "android/app/build/intermediates/dex/release/minifyReleaseWithR8/classes.dex"
     shutil.copy2(dex, payload / "classes.dex")
-    (payload / "language-spoof.version").write_text("1\n")
     libraries = ENGINE / "android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib"
     zygisk = ROOT / "module/zygisk"
     if zygisk.exists():
@@ -148,10 +142,6 @@ def main():
                 destination=notices / name / path.relative_to(VENDOR / name)
                 destination.parent.mkdir(parents=True,exist_ok=True)
                 shutil.copy2(path,destination)
-    language_notices = ROOT / "module/licenses/language-spoof"
-    language_notices.mkdir(parents=True, exist_ok=True)
-    for name in ["LICENSE", "NOTICE", "README.md"]:
-        shutil.copy2(ROOT / "components/language-spoof" / name, language_notices / name)
     # Maven dependencies' license texts are kept with the source component.
     shutil.copytree(ENGINE / "licenses", notices, dirs_exist_ok=True)
     # Source links identify the same immutable commit as the engine payload.
@@ -171,7 +161,7 @@ def main():
     (payload / "build.json").write_text(json.dumps({
         "upstream_revision": json.loads((ENGINE / "UPSTREAM.json").read_text())["revision"],
         "source_commit": commit,
-        "embedded": {"api": 4, "language_contract": 1, "device_faker_revision": (ROOT / "components/device-faker/UPSTREAM_REVISION").read_text().strip()},
+        "embedded": {"api": 4},
         "files": {p.relative_to(ROOT / "module").as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in artifacts},
     }, indent=2) + "\n")
 

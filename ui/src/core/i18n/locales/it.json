@@ -41,8 +41,7 @@
     "missing": "Non in questa build",
     "outdated": "Aggiorna il modulo",
     "checking": "Verifica in corso…",
-    "noHost": "Apri Duck ToolBox da KernelSU, APatch o da un'app WebUI per usare gli strumenti.",
-    "confirmTitle": "Prima di continuare"
+    "noHost": "Apri Duck ToolBox da KernelSU, APatch o da un'app WebUI per usare gli strumenti."
   },
   "settings": {
     "appearance": "Aspetto",

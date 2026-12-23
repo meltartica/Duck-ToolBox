@@ -46,7 +46,7 @@ attestation; the SBOM attestation separately binds its contents to the module ZI
 
 ## Inventory coverage
 
-For Full, Syft 1.55.0 scans the four application Cargo lockfiles, the WebUI pnpm
+For Full, Syft 1.55.0 scans the two application Cargo lockfiles, the WebUI pnpm
 lockfile, the Android Gradle lockfile and supporting manifests. For Lite, it scans
 the shared workspace Cargo lockfile, WebUI pnpm lockfile and their manifests.
 Every locked package must appear with evidence tied to its own lockfile. The
@@ -56,9 +56,9 @@ Cargo registry archive checksums and exact Git source revisions are retained.
 Git dependencies' Package URLs include their VCS source, and Maven group IDs are
 included when checking dependency identities.
 
-The Full inventory is supplemented with the embedded Play Integrity, Device Faker,
-language and Zygisk components, their upstream source identities, source dependencies
-pinned by the native build script, and the precompiled Tini release and checksum.
+The Full inventory is supplemented with the embedded Play Integrity and Zygisk
+components, their upstream source identities and source dependencies
+pinned by the native build script.
 Unknown dependency licenses remain `NOASSERTION`; existing component notices govern
 licensing. All files actually delivered inside the installation ZIP have SHA-256
 hashes. SPDX also records its required SHA-1 file hashes and package verification
@@ -67,10 +67,9 @@ code; attestation subjects and download checksums use SHA-256.
 Lockfile packages are declared **build inputs**, including development, optional
 and other-platform dependencies. This inventory does not claim that each package
 survives Cargo feature selection, static linking, R8 or frontend tree shaking.
-Device-provided vendor libraries and Linux environments downloaded later by the
-user are outside the distributed module. It is not a measured binary linkage graph.
-The complete document is checked with the SPDX tools validator and must fit
-GitHub's 16 MiB SBOM limit.
+Device-provided vendor libraries are outside the distributed module. It is not a
+measured binary linkage graph. The complete document is checked with the SPDX
+tools validator and must fit GitHub's 16 MiB SBOM limit.
 
 ## CI and publication boundaries
 

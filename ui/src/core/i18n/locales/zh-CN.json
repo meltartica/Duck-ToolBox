@@ -41,8 +41,7 @@
     "missing": "当前构建未包含",
     "outdated": "请更新模块",
     "checking": "检测中…",
-    "noHost": "请从 KernelSU、APatch 或 WebUI 应用中打开 Duck ToolBox 来运行工具。",
-    "confirmTitle": "继续之前"
+    "noHost": "请从 KernelSU、APatch 或 WebUI 应用中打开 Duck ToolBox 来运行工具。"
   },
   "settings": {
     "appearance": "外观",

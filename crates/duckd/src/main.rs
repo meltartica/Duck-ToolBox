@@ -16,37 +16,19 @@ use duck_core::{
 static FEATURES: &[&dyn Feature] = &[
     #[cfg(feature = "play-integrity")]
     &integrity_transaction::FEATURE,
-    #[cfg(feature = "rkp")]
-    &duck_rkp::FEATURE,
-    #[cfg(feature = "rkp-device")]
-    &duck_rkp_device::FEATURE,
-    #[cfg(feature = "tee-attestation")]
-    &duck_tee_attestation::FEATURE,
-    #[cfg(feature = "device-ids")]
-    &duck_device_ids::FEATURE,
     #[cfg(feature = "tricky-store")]
     &duck_tricky_store::FEATURE,
     #[cfg(feature = "play-integrity")]
     &duck_play_integrity::FEATURE,
-    #[cfg(feature = "device-faker")]
-    &duck_device_faker::FEATURE,
     #[cfg(feature = "system")]
     &duck_system::FEATURE,
-    #[cfg(feature = "kernel-modules")]
-    &duck_kernel_modules::FEATURE,
-    #[cfg(feature = "zram")]
-    &duck_zram::FEATURE,
-    #[cfg(feature = "linux-env")]
-    &duck_linux_env::FEATURE,
-    #[cfg(feature = "misc")]
-    &duck_misc::FEATURE,
 ];
 
 fn cli() -> clap::Command {
-    let description = if cfg!(feature = "lite") && FEATURES.len() == 3 {
+    let description = if cfg!(feature = "lite") {
         "Duck ToolBox Lite backend. API subcommands print one JSON envelope."
     } else {
-        "Duck ToolBox backend. API subcommands print one JSON envelope; linux-env shell opens an interactive terminal."
+        "Duck ToolBox backend. API subcommands print one JSON envelope."
     };
     clap::Command::new("duckd")
         .version(env!("CARGO_PKG_VERSION"))
@@ -131,10 +113,7 @@ fn emit(ctx: &Context, result: CommandResult) {
     };
 
     // History reads must not mutate the data being paginated.
-    if !matches!(
-        value["command"].as_str(),
-        Some("system.log" | "kernel-modules.worker" | "zram.worker" | "linux-env.status")
-    ) {
+    if !matches!(value["command"].as_str(), Some("system.log")) {
         duck_core::log::append(&ctx.paths, &value);
     }
     envelope::emit(&value);

@@ -55,12 +55,6 @@ const mock: MockModule = {
           size: 4211,
           modified_unix: now() - 3600,
         },
-        {
-          name: "rkp-provision-20260928/csr.cbor",
-          path: "/data/adb/duck-toolbox/var/outputs/rkp-provision-20260928/csr.cbor",
-          size: 1536,
-          modified_unix: now() - 7200,
-        },
       ],
       outputs_dir: "/data/adb/duck-toolbox/var/outputs",
       profile_path: "/data/adb/duck-toolbox/var/profile.toml",
@@ -73,10 +67,10 @@ const mock: MockModule = {
         { ts: now() - 120, command: "tricky-store.keybox.set-aosp", ok: true },
         {
           ts: now() - 600,
-          command: "rkp.keybox",
+          command: "tricky-store.keybox.fetch",
           ok: false,
-          code: "missing_device_field",
-          message: "device field `brand` must not be empty",
+          code: "invalid_url",
+          message: "the provider URL is not a web URL",
         },
       ]
       const limit = Math.max(1, Math.min(20, Number(flags.limit ?? 20)))

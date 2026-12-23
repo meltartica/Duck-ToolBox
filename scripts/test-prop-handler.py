@@ -10,7 +10,6 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 ENGINE = Path(os.environ.get("PIF_ENGINE_TEST_BINARY", ROOT / "target/pif-engine/debug/pif-engine"))
-FAKER_ENGINE = Path(os.environ.get("DEVICE_FAKER_ENGINE_BIN", ROOT / "target/device-faker-manager/debug/device-faker-engine"))
 BOOT_HASH = "ab" * 32
 INITIAL = {
     "ro.boot.verifiedbootstate": "orange",
@@ -284,39 +283,6 @@ elif len(args) == 2 and args[0] == '--delete':
         self.assertEqual(self.properties()["ro.debuggable"], "1")
         self.assertEqual(self.properties()["ro.boot.vbmeta.size"], "4096")
 
-    def test_real_embedded_boot_accepts_absent_vendor_properties(self):
-        modules = self.adb / "modules"
-        modules.mkdir()
-        (modules / "duck-toolbox").symlink_to(self.module, target_is_directory=True)
-        (self.module / "module.prop").write_text("id=duck-toolbox\n")
-        boot_id = self.root / "sys/proc/sys/kernel/random/boot_id"
-        boot_id.parent.mkdir(parents=True)
-        boot_id.write_text("boot-prop-test\n")
-        for stage in ["boot", "ready"]:
-            with self.subTest(stage=stage):
-                self.reset()
-                (self.adb / "duck-device-faker/ready").unlink(missing_ok=True)
-                result = subprocess.run([str(FAKER_ENGINE), "stage", stage], env={
-                    **self.env, "DEVICE_FAKER_SYSROOT": str(self.root / "sys"),
-                }, text=True, capture_output=True, timeout=20)
-                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                self.assertTrue(json.loads(result.stdout)["data"]["startup_ready"])
-                self.assert_applied()
-
-    def test_unstartable_embedded_manager_does_not_skip_other_property_stages(self):
-        manager = self.module / "device-faker/device-faker-engine"
-        manager.parent.mkdir()
-        for code in [126, 127]:
-            with self.subTest(code=code):
-                self.reset()
-                self.executable(manager, f"#!/bin/sh\nexit {code}\n")
-                self.run_hook("boot-completed.sh")
-                self.assert_applied()
-        self.reset()
-        self.executable(manager, "#!/bin/sh\nexit 1\n")
-        self.run_hook("boot-completed.sh")
-        self.assertEqual(self.properties(), INITIAL)
-
     def test_missing_resetprop_is_reported(self):
         (self.bin / "resetprop").unlink()
         result = self.run_hook("prop.sh", success=False)
@@ -327,6 +293,4 @@ elif len(args) == 2 and args[0] == '--delete':
 if __name__ == "__main__":
     if not ENGINE.is_file():
         raise SystemExit("Build pif-engine in target/pif-engine before running these tests")
-    if not FAKER_ENGINE.is_file():
-        raise SystemExit("Build device-faker-engine in target/device-faker-manager before running these tests")
     unittest.main()

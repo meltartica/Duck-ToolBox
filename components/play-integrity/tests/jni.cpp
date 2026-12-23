@@ -2,7 +2,6 @@
 // Exercise the production UTF-8 boundary with a real host JVM and checked JNI calls.
 #include "java_injection.hpp"
 #include "observation.hpp"
-#include "private_properties.hpp"
 #include "transport.hpp"
 #include <algorithm>
 #include <cassert>
@@ -14,8 +13,7 @@ static std::string observation;
 static std::string propertyValue="readback";
 struct prop_info { std::string name, callback, direct; };
 static std::vector<prop_info> fixture;
-static bool patchAvailable = true;
-static int patchCalls = 0, scans = 0;
+static int scans = 0;
 int __android_log_print(int, const char *, const char *, ...) { return 0; }
 int __android_log_write(int, const char *tag, const char *message) {
     if (std::string_view(tag)=="PIF/Observation") observation=message;
@@ -42,40 +40,6 @@ int __system_property_foreach(void (*visit)(const prop_info *,void *),void *cook
     for (const auto &property : fixture) visit(&property,cookie);
     return 0;
 }
-struct Property { const char *name; const char *value; };
-extern "C" bool duck_faker_patch_existing(const Property *entries, size_t count) {
-    ++patchCalls;
-    if (!patchAvailable) return false;
-    for (size_t i = 0; i < count; ++i) {
-        auto property = std::ranges::find(fixture, entries[i].name, &prop_info::name);
-        assert(property != fixture.end());
-        property->callback = property->direct = entries[i].value;
-    }
-    return true;
-}
-
-static void privatePropertyTests() {
-    fixture = {{"ro.product.model","Exact","Original"},{"ro.vendor.model","Vendor","Vendor"}};
-    pif::Settings settings;
-    settings.properties = {{"ro.product.model","Exact"},{"ro.missing.model","Missing"}};
-    settings.privateDefaults = {{"ro.product.model","Baseline"}};
-    pif::PrivateProperties exact;
-    assert(exact.prepare(settings) && exact.size()==1 && exact.matching()==1);
-    assert(patchCalls==1 && scans==0);
-    pif::PrivateProperties unchanged;
-    assert(unchanged.prepare(settings) && unchanged.matching()==1 && patchCalls==1);
-
-    settings.properties.emplace("*.model","Suffix");
-    settings.privateDefaults.emplace("ro.vendor.model","Baseline");
-    patchAvailable = false;
-    pif::PrivateProperties unavailable;
-    assert(!unavailable.prepare(settings) && unavailable.size()==0);
-    patchAvailable = true;
-    pif::PrivateProperties wildcard;
-    assert(wildcard.prepare(settings) && wildcard.size()==2 && wildcard.matching()==2);
-    assert(fixture[0].direct=="Exact" && fixture[1].direct=="Suffix" && scans==2);
-    fixture.clear();
-}
 
 static void check(JNIEnv *env, std::string_view input, std::u16string_view expected) {
     auto value = pif::javaString(env, input);
@@ -90,7 +54,6 @@ static void check(JNIEnv *env, std::string_view input, std::u16string_view expec
 
 int main(int argc,char **argv) {
     assert(argc==2);
-    privatePropertyTests();
     JavaVM *vm = nullptr;
     JNIEnv *env = nullptr;
     std::string classpath=std::string("-Djava.class.path=")+argv[1];

@@ -51,7 +51,7 @@ test("does not repeat a failed automatic update check on navigation", async ({ p
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { updateChecks: number }).updateChecks))
     .toBe(1)
-  for (const name of [/RKP Workbench/, /TEE Attestation Extractor/, /Tricky Store/]) {
+  for (const name of [/Tricky Store/]) {
     await page.getByRole("button", { name }).click()
     await page.getByRole("button", { name: "Back", exact: true }).click()
     await expect(page.getByRole("button", { name: /Tricky Store/ })).toBeVisible()

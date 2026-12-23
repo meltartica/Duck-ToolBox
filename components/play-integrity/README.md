@@ -13,8 +13,8 @@ Requires Python 3.12+, Rust 1.89+, JDK 21, Android SDK 37, Build Tools 37.0.0 an
 `python3 scripts/build-play-integrity.py`. The WebUI source link and packaged
 SOURCE.txt identify the exact build commit. The repository contains the component
 source, lockfiles and build scripts that retrieve the pinned native dependencies.
-The root Zygisk libraries compose PI and Device Faker; classes.dex, scripts and
-the arm64 CLI are included in the single installable Duck ToolBox module.
+The root Zygisk library composes PI through the shared runtime; classes.dex,
+scripts and the arm64 CLI are included in the single installable Duck ToolBox module.
 The host CLI and tests build with `cargo test --manifest-path Cargo.toml` here.
 
 Root managers load `zygisk/arm64-v8a.so` and `zygisk/armeabi-v7a.so`. By default
@@ -135,14 +135,12 @@ and signature compatibility retain their Java initialization order when enabled.
 The companion supplies DEX only when a configured path uses it. Set `fullInjection=0` for the legacy
 Build and property paths. [KOW v4.9 behavioral reference](https://github.com/KOWX712/PlayIntegrityFix/releases/tag/v4.9-inject-s)
 
-In ARM64 GMS, property overrides use Device Faker's private property areas and
-patch existing keys. Exact configured keys take precedence over suffix rules,
-which take precedence over baseline values derived from the identity or fixed
-by the reference profile. A cloned area is a process-local snapshot. Readbacks
-count matching keys across the callback API and the direct API where Bionic
-supports the value length. Unsupported ABIs and private writes that apply no
-changes use the legacy callback with the configured property rules when changes
-are needed. A partially applied private configuration reports its match count.
+Property overrides apply through the property hook on every supported ABI:
+configured keys are compared through Bionic's callback API and the direct API,
+with exact configured keys taking precedence over suffix rules, which take
+precedence over baseline values derived from the identity or fixed by the
+reference profile. Readbacks count matching keys across both APIs where Bionic
+supports the value length.
 
 ## Pixel release candidates and activation
 

@@ -41,8 +41,7 @@
     "missing": "Not in this build",
     "outdated": "Update the module",
     "checking": "Checking…",
-    "noHost": "Open Duck ToolBox from KernelSU, APatch or a WebUI app to run the tools.",
-    "confirmTitle": "Before you continue"
+    "noHost": "Open Duck ToolBox from KernelSU, APatch or a WebUI app to run the tools."
   },
   "settings": {
     "appearance": "Appearance",

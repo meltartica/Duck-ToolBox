@@ -124,10 +124,8 @@ if (-not $SkipWeb) {
     }
     Push-Location $uiDir
     $previousSourceCommit = $env:VITE_PIF_SOURCE_COMMIT
-    $previousFakerCommit = $env:VITE_DEVICE_FAKER_SOURCE_COMMIT
     try {
       $env:VITE_PIF_SOURCE_COMMIT = $sourceCommit
-      $env:VITE_DEVICE_FAKER_SOURCE_COMMIT = $sourceCommit
       Invoke-Checked { & pnpm build } "WebUI build failed."
     }
     finally {
@@ -135,11 +133,6 @@ if (-not $SkipWeb) {
         Remove-Item Env:VITE_PIF_SOURCE_COMMIT -ErrorAction SilentlyContinue
       } else {
         $env:VITE_PIF_SOURCE_COMMIT = $previousSourceCommit
-      }
-      if ($null -eq $previousFakerCommit) {
-        Remove-Item Env:VITE_DEVICE_FAKER_SOURCE_COMMIT -ErrorAction SilentlyContinue
-      } else {
-        $env:VITE_DEVICE_FAKER_SOURCE_COMMIT = $previousFakerCommit
       }
       Pop-Location
     }

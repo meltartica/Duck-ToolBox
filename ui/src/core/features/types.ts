@@ -70,8 +70,6 @@ export interface FeatureDefinition {
   /** Routes below `/<id>`. The route with an empty path is the landing page. */
   routes: RouteRecordRaw[]
   messages: LocaleLoaders
-  /** Confirm `<namespace>.meta.warning` before opening the feature. */
-  confirmOpen?: boolean
   /**
    * Modules that may link our webroot as their own WebUI. Opening the WebUI from one of
    * them lands directly on this feature.

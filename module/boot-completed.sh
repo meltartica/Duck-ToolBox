@@ -20,24 +20,11 @@ run_legacy_late() {
 }
 
 # One owner runs the global late pass and publishes readiness only after success.
-if [ -x "$MODPATH/device-faker/device-faker-engine" ]; then
-  "$MODPATH/device-faker/device-faker-engine" stage boot >/dev/null 2>&1
-  engine_status=$?
-  # 126/127 mean the process could not start; its boot transaction never acquired ownership.
-  # Ordinary stage failures already close readiness and must not run an unowned second pass.
-  case "$engine_status" in 126|127) run_legacy_late ;; esac
-else
-  run_legacy_late
-fi
+run_legacy_late
 
 "$DUCKCTL" tricky-store entry apply >/dev/null 2>&1 || true
 "$DUCKCTL" tricky-store auto-apply >/dev/null 2>&1 || true
 "$DUCKCTL" describe >/dev/null 2>&1 || true
-
-if [ -f "$MODPATH/boot-system.sh" ]; then
-  # shellcheck source=boot-system.sh
-  . "$MODPATH/boot-system.sh"
-fi
 
 # TSupport-Advance rewrites the target list on its own unless this flag exists (as Tricky
 # Addon does). Shared storage appears only after the user unlocks the device.

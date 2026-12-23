@@ -41,11 +41,11 @@ with tempfile.TemporaryDirectory(prefix="pif-native-fixture-") as fixture:
     subprocess.run(["javac","-d",str(root),str(ENGINE / "tests/android/os/Build.java")],check=True)
     jni_target=root / "jni-tests"
     subprocess.run([
-        os.environ.get("CXX","c++"),"-std=c++23","-DDUCK_HAS_DEVICE_FAKER=1",
+        os.environ.get("CXX","c++"),"-std=c++23",
         "-I",str(SOURCE),"-I",str(VENDOR),"-I",str(root),
         "-I",str(java_home / "include"),"-I",str(java_home / "include" / host),
         str(ENGINE / "tests/jni.cpp"),str(SOURCE / "java_injection.cpp"),str(SOURCE / "observation.cpp"),
-        str(SOURCE / "config.cpp"),str(SOURCE / "private_properties.cpp"),
+        str(SOURCE / "config.cpp"),
         "-L",str(library),"-Wl,-rpath,"+str(library),"-ljvm","-o",str(jni_target),
     ],check=True)
     subprocess.run([str(jni_target),str(root)],check=True,timeout=10)

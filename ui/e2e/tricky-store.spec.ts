@@ -215,6 +215,8 @@ test.describe("keybox", () => {
 
 test.describe("keybox repository", () => {
   // A stand-in for keybox.kowx712.cc that speaks Tricky Addon's repo-api.md protocol.
+  // The download URL is fetched by the WebView itself (site sends CORS headers), so the
+  // file endpoints get their own routes; later routes take precedence in Playwright.
   const site = (reply: string) => `<!doctype html><script>
     addEventListener("message", (event) => {
       if (event.data?.type !== "handshake") return
@@ -222,14 +224,34 @@ test.describe("keybox repository", () => {
       setTimeout(() => event.source.postMessage(${reply}, event.origin), 100)
     })
   </script>`
+  const siteRoutes = (reply: string) => [
+    {
+      pattern: "https://keybox.kowx712.cc/**",
+      fulfill: { contentType: "text/html", body: site(reply) },
+    },
+    {
+      pattern: "https://keybox.kowx712.cc/api/kb/1",
+      fulfill: {
+        contentType: "application/xml",
+        headers: { "access-control-allow-origin": "*" },
+        body: "<?xml version='1.0'?><AndroidAttestation><NumberOfKeyboxes>1</NumberOfKeyboxes></AndroidAttestation>",
+      },
+    },
+    {
+      pattern: "https://keybox.kowx712.cc/api/fail",
+      fulfill: {
+        status: 500,
+        headers: { "access-control-allow-origin": "*" },
+        body: "rate limited",
+      },
+    },
+  ]
 
   test("installs the keybox the site hands over after the handshake", async ({ page, open }) => {
-    await page.route("https://keybox.kowx712.cc/**", (route) =>
-      route.fulfill({
-        contentType: "text/html",
-        body: site(`{ type: "download", url: "https://keybox.kowx712.cc/api/kb/1" }`),
-      }),
-    )
+    for (const route of siteRoutes(
+      `{ type: "download", url: "https://keybox.kowx712.cc/api/kb/1" }`,
+    ))
+      await page.route(route.pattern, (r) => r.fulfill(route.fulfill))
     await open("/tricky-store/keybox/repo")
     await expect(page.getByText("Keybox set from repo successfully")).toBeVisible()
     await expect(page).toHaveURL(/#\/tricky-store\/keybox$/)
@@ -239,12 +261,10 @@ test.describe("keybox repository", () => {
     page,
     open,
   }) => {
-    await page.route("https://keybox.kowx712.cc/**", (route) =>
-      route.fulfill({
-        contentType: "text/html",
-        body: site(`{ type: "download", url: "https://keybox.kowx712.cc/api/kb/1" }`),
-      }),
-    )
+    for (const route of siteRoutes(
+      `{ type: "download", url: "https://keybox.kowx712.cc/api/kb/1" }`,
+    ))
+      await page.route(route.pattern, (r) => r.fulfill(route.fulfill))
     await open("/tricky-store/keybox/repo", { query: { backend: "oh-my-keymint" } })
     const dialog = page.getByRole("alertdialog")
     await expect(dialog.getByText("OMK keybox compatibility", { exact: true })).toBeVisible()
@@ -269,12 +289,10 @@ test.describe("keybox repository", () => {
     page,
     open,
   }) => {
-    await page.route("https://keybox.kowx712.cc/**", (route) =>
-      route.fulfill({
-        contentType: "text/html",
-        body: site(`{ type: "download", url: "https://keybox.kowx712.cc/api/fail" }`),
-      }),
-    )
+    for (const route of siteRoutes(
+      `{ type: "download", url: "https://keybox.kowx712.cc/api/fail" }`,
+    ))
+      await page.route(route.pattern, (r) => r.fulfill(route.fulfill))
     await open("/tricky-store/keybox/repo", { query: { backend: "oh-my-keymint" } })
     await page
       .getByRole("alertdialog")

@@ -15,7 +15,6 @@ LITE_SOURCES = (
     "hotinstall.sh",
     "identity.sh",
     "late-load.sh",
-    "licenses/rkp-v1-oracle.txt",
     "post-fs-data.sh",
     "prop.sh",
     "service.sh",
@@ -30,7 +29,7 @@ LITE_REQUIRED = set(LITE_SOURCES) | {
     "webroot/duck-logo.svg",
     "webroot/index.html",
 }
-LITE_WEBUI = {"edition": "lite", "features": ["rkp", "rkp-device", "tricky-store"]}
+LITE_WEBUI = {"edition": "lite", "features": ["tricky-store"]}
 
 
 def validate_lite_payload(names, read, metadata):

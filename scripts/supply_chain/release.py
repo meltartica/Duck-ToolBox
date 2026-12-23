@@ -128,12 +128,11 @@ def notes(root, records, repository, commit, channel):
     else:
         body = f"Canary module built from commit {commit}.\n\n"
     body += f"\nCI run: https://github.com/{repository}/actions/runs/{os.environ['GITHUB_RUN_ID']}\n"
-    for component in ["device-faker", "play-integrity"]:
-        body += f"\nGPLv3 {component} corresponding source: https://github.com/{repository}/tree/{commit}/components/{component}\n"
+    body += f"\nGPLv3 play-integrity corresponding source: https://github.com/{repository}/tree/{commit}/components/play-integrity\n"
     body += (
         f"\n- Full (default update): `{records['full']['archive']}`\n"
         f"- Lite (manual installation and updates): `{records['lite']['archive']}`\n\n"
-        "Lite includes the Tricky Store manager, RKP workbench and device RKP issuer. "
+        "Lite includes the Tricky Store manager. "
         "It uses a separate module ID. Uninstall the other edition and reboot before switching.\n\n"
         "Each installable ZIP has build-provenance and SPDX 2.3 SBOM attestations. "
         "The SBOM inventories delivered files and pinned source/build inputs; it is not a measured binary dependency graph.\n\n"

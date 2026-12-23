@@ -41,8 +41,7 @@
     "missing": "Tidak ada di build ini",
     "outdated": "Update modul",
     "checking": "Memeriksa…",
-    "noHost": "Buka Duck ToolBox dari KernelSU, APatch, atau aplikasi WebUI untuk menjalankan alat.",
-    "confirmTitle": "Sebelum melanjutkan"
+    "noHost": "Buka Duck ToolBox dari KernelSU, APatch, atau aplikasi WebUI untuk menjalankan alat."
   },
   "settings": {
     "appearance": "Tampilan",

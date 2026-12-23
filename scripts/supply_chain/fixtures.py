@@ -18,41 +18,28 @@ def write(root, name, content):
 
 
 def source(root):
-    for index, relative in enumerate(LOCKFILES[:4]):
+    for index, relative in enumerate(LOCKFILES[:2]):
         write(root, relative, f'[[package]]\nname="dep-{index}"\nversion="1.0.0"\n')
     write(
         root,
-        LOCKFILES[4],
+        LOCKFILES[2],
         "---\nlockfileVersion: '9.0'\npackages:\n  pnpm@12.16.1: {}\n---\nlockfileVersion: '9.0'\npackages:\n  '@scope/app@1.0.0(peer@2.0.0)': {}\n",
     )
     write(
         root,
-        LOCKFILES[5],
+        LOCKFILES[3],
         "group:java-lib:2.0.0=releaseRuntimeClasspath\nempty=debug\n",
     )
     write(root, "Cargo.toml", "[workspace]\n")
     write(root, "ui/package.json", '{"name":"webui"}')
-    for name in ["play-integrity", "device-faker"]:
-        write(
-            root,
-            f"components/{name}/UPSTREAM.json",
-            json.dumps(
-                {
-                    "repository": f"https://github.com/example/{name}",
-                    "revision": "b" * 40,
-                    "license": "GPL-3.0-only",
-                }
-            ),
-        )
     write(
         root,
-        "components/linux-env/tini.json",
+        "components/play-integrity/UPSTREAM.json",
         json.dumps(
             {
-                "version": "0.19.0",
-                "asset": "https://example.com/tini",
-                "license": "MIT",
-                "sha256": hashlib.sha256(b"tini").hexdigest(),
+                "repository": "https://github.com/example/play-integrity",
+                "revision": "b" * 40,
+                "license": "GPL-3.0-only",
             }
         ),
     )
@@ -155,9 +142,7 @@ def archive(root, version="1.2.3", variant="full", version_code="123"):
             for name in LITE_REQUIRED - {"module.prop"} | {"webroot/assets/app.js"}:
                 output.writestr(name, files.get(name, b"fixture payload"))
             return path
-        output.writestr("bin/tini-arm64", b"tini")
-        for name in ["play-integrity", "device-faker"]:
-            output.writestr(f"{name}/build.json", json.dumps({"source_commit": COMMIT}))
+        output.writestr("play-integrity/build.json", json.dumps({"source_commit": COMMIT}))
         for name in [
             "bin/duckd",
             "webroot/index.html",
@@ -165,7 +150,6 @@ def archive(root, version="1.2.3", variant="full", version_code="123"):
             "zygisk/armeabi-v7a.so",
             "play-integrity/pif-engine",
             "play-integrity/classes.dex",
-            "device-faker/device-faker-engine",
         ]:
             output.writestr(name, b"fixture payload")
     return path

@@ -131,6 +131,10 @@ fn feed_revision(raw: &str) -> Result<&str> {
     Ok(revision)
 }
 
+/// The upstream index embeds each device's build history and grew past 64 KiB;
+/// `validate_index` still bounds the parsed structure (≤100 devices, ≤3 channels).
+const INDEX_MAX_BYTES: usize = 256 * 1024;
+
 pub async fn catalog(engine: &Engine) -> Result<Value> {
     let client = network::client(Duration::from_secs(5))?;
     // Pin both the index and subsequent property downloads to the same commit.
@@ -150,7 +154,7 @@ pub async fn catalog(engine: &Engine) -> Result<Value> {
             .get(format!("{RAW}/{revision}/index.json"))
             .send()
             .await?,
-        64 * 1024,
+        INDEX_MAX_BYTES,
     )
     .await?;
     let index: Index = serde_json::from_str(&raw)?;

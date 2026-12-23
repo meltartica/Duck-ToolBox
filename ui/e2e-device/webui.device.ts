@@ -20,9 +20,7 @@ test("@tricky_store runs inside the KernelSU manager with its APIs and insets", 
   expect(environment.chrome).toBeGreaterThanOrEqual(111)
 
   await expect(page.getByText(/KernelSU ksud \d/)).toBeVisible({ timeout: 120_000 })
-  for (const tool of ["Tricky Store", "RKP Workbench", "Device ID Provisioner"]) {
-    await expect(page.getByRole("button", { name: new RegExp(tool) })).toBeEnabled()
-  }
+  await expect(page.getByRole("button", { name: /Tricky Store/ })).toBeEnabled()
   await device.screenshot("home")
 })
 

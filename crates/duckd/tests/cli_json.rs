@@ -6,10 +6,6 @@ use std::{
     process::{Command, Stdio},
 };
 
-use duck_rkp::{
-    cose::{DeviceKeys, build_csr, generate_ec_keypair},
-    profile::{DeviceInfo, DiceCurve, FingerprintConfig, KeySource, ProfileData},
-};
 use serde_json::Value;
 
 struct Env {
@@ -87,134 +83,13 @@ fn install_backend(env: &Env, id: &str, version_code: u64) {
     .unwrap();
 }
 
-fn valid_device_info() -> DeviceInfo {
-    DeviceInfo {
-        brand: "google".into(),
-        model: "Pixel".into(),
-        device: "pixel".into(),
-        product: "pixel".into(),
-        manufacturer: "Google".into(),
-        fused: 1,
-        vb_state: "green".into(),
-        os_version: "13".into(),
-        security_level: "tee".into(),
-        bootloader_state: "locked".into(),
-        boot_patch_level: 20260101,
-        system_patch_level: 202601,
-        vendor_patch_level: 20260101,
-        vbmeta_digest: Some("33".repeat(32)),
-        dice_issuer: "CN=Android".into(),
-        dice_subject: "CN=Android".into(),
-    }
-}
-
 #[test]
 fn every_envelope_reports_api_version() {
     let env = env("api");
-    let payload = run(&env, &["rkp", "profile", "show", "--json"]);
+    let payload = run(&env, &["tricky-store", "status", "--json"]);
     assert_eq!(payload["ok"], true);
     assert_eq!(payload["api"], 1);
-    assert_eq!(payload["command"], "rkp.profile.show");
-    assert_eq!(payload["data"]["profile"]["curve"], "ed25519");
-}
-
-#[test]
-fn profile_save_then_info_round_trip() {
-    let env = env("round-trip");
-    let profile = ProfileData {
-        key_source: KeySource::Seed {
-            seed_hex: "11".repeat(32),
-        },
-        curve: DiceCurve::P256,
-        device: DeviceInfo::default(),
-        fingerprint: FingerprintConfig {
-            value: "duck/device/model:13/ABC/1:user/release-keys".into(),
-            include_fingerprint: false,
-        },
-        server_url: "https://example.invalid".into(),
-        num_keys: 2,
-        output_path: "var/outputs/custom-keybox.xml".into(),
-    };
-
-    let saved = run_json(
-        &env,
-        &["rkp", "profile", "save", "--stdin-json"],
-        &serde_json::to_value(&profile).unwrap(),
-    );
-    assert!(
-        saved.status.success(),
-        "{}",
-        String::from_utf8_lossy(&saved.stderr)
-    );
-
-    let info = run(&env, &["rkp", "info", "--json"]);
-    assert_eq!(info["data"]["curve"], "p256");
-    assert_eq!(info["data"]["num_keys"], 2);
-    assert_eq!(info["data"]["mode"], "direct-seed");
-    assert_eq!(info["data"]["public_key_hex"].as_str().unwrap().len(), 128);
-}
-
-#[test]
-fn verify_command_emits_report() {
-    let env = env("verify");
-    let keys = DeviceKeys::from_seed([0x11; 32]);
-    let ec_key = generate_ec_keypair().unwrap();
-    let csr = build_csr(
-        &keys,
-        &[0x22; 32],
-        std::slice::from_ref(&ec_key.cose_public),
-        &[0x33; 32],
-        &[0x44; 8],
-        &valid_device_info(),
-        2,
-    )
-    .unwrap();
-
-    let csr_path = env.data.join("var/outputs/fixture.cbor");
-    fs::create_dir_all(csr_path.parent().unwrap()).unwrap();
-    fs::write(&csr_path, csr.csr_bytes).unwrap();
-
-    let verify = run(
-        &env,
-        &["rkp", "verify", "var/outputs/fixture.cbor", "--json"],
-    );
-    assert_eq!(verify["ok"], true);
-    assert_eq!(verify["data"]["report"]["signature_valid"], true);
-}
-
-#[test]
-fn keybox_preflight_rejects_blank_device_field() {
-    let env = env("preflight");
-    let mut device = DeviceInfo::default();
-    device.brand.clear();
-    let profile = ProfileData {
-        key_source: KeySource::Seed {
-            seed_hex: "11".repeat(32),
-        },
-        device,
-        ..ProfileData::default()
-    };
-    run_json(
-        &env,
-        &["rkp", "profile", "save", "--stdin-json"],
-        &serde_json::to_value(&profile).unwrap(),
-    );
-
-    let output = command(&env)
-        .args(["rkp", "keybox", "--json"])
-        .output()
-        .unwrap();
-    assert!(!output.status.success());
-    let payload: Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(payload["error"]["code"], "missing_device_field");
-}
-
-#[test]
-fn device_ids_defaults_reports_dry_run_profile() {
-    let env = env("device-ids");
-    let payload = run(&env, &["device-ids", "defaults", "--json"]);
-    assert_eq!(payload["command"], "device-ids.defaults");
-    assert_eq!(payload["data"]["ta_name"], "keymaster64");
+    assert_eq!(payload["command"], "tricky-store.status");
 }
 
 #[test]
@@ -232,79 +107,19 @@ fn features_manifest_lists_every_registered_tool() {
         ids,
         [
             "integrity-transaction",
-            "rkp",
-            "rkp-device",
-            "tee-attestation",
-            "device-ids",
             "tricky-store",
             "play-integrity",
-            "device-faker",
-            "system",
-            "kernel-modules",
-            "zram",
-            "linux-env",
-            "misc"
+            "system"
         ]
     );
     assert_eq!(payload["data"]["api"], 1);
-    let device = payload["data"]["features"]
+    let entry = payload["data"]["features"]
         .as_array()
         .unwrap()
         .iter()
-        .find(|feature| feature["id"] == "rkp-device")
+        .find(|feature| feature["id"] == "tricky-store")
         .unwrap();
-    assert_eq!(device["contract"], 7);
-}
-
-#[test]
-fn explicit_device_rkp_protocol_reports_only_its_own_resource_requirements() {
-    let environment = env("device-rkp-protocol-prerequisites");
-    for (protocol, required, unrelated) in [
-        (
-            "v1",
-            "v1_unavailable",
-            vec!["keymint_library_missing", "smcinvoke_missing"],
-        ),
-        ("v2", "v2_unavailable", vec!["v1_unavailable"]),
-        (
-            "v1-native",
-            "v1_native_unavailable",
-            vec!["v1_unavailable", "v2_unavailable"],
-        ),
-        ("auto", "v1_unavailable", vec![]),
-    ] {
-        let output = command(&environment)
-            .args([
-                "rkp-device",
-                "provision",
-                "--acknowledge-limitations",
-                "--protocol",
-                protocol,
-            ])
-            .output()
-            .unwrap();
-        assert!(!output.status.success());
-        let payload: Value = serde_json::from_slice(&output.stdout).unwrap();
-        assert_eq!(payload["error"]["code"], "unsupported_device");
-        let message = payload["error"]["message"].as_str().unwrap();
-        assert!(message.contains(required), "{message}");
-        if !cfg!(all(target_os = "android", target_arch = "aarch64")) {
-            assert!(
-                message.contains("android_arm64_required"),
-                "shared gate must remain: {message}"
-            );
-        }
-        for blocker in unrelated {
-            assert!(
-                !message.contains(blocker),
-                "unrelated protocol requirement: {message}"
-            );
-        }
-        if protocol == "auto" {
-            assert!(message.contains("keymint_library_missing"));
-            assert!(message.contains("smcinvoke_missing"));
-        }
-    }
+    assert!(entry["contract"].is_u64());
 }
 
 #[test]
@@ -399,10 +214,10 @@ fn tricky_store_entry_links_the_webroot() {
 #[test]
 fn command_log_keeps_outcomes_only() {
     let env = env("log");
-    run(&env, &["rkp", "profile", "show"]);
+    run(&env, &["tricky-store", "status"]);
     let payload = run(&env, &["system", "log", "--limit", "5"]);
     let entries = payload["data"]["entries"].as_array().unwrap();
-    assert_eq!(entries[0]["command"], "rkp.profile.show");
+    assert_eq!(entries[0]["command"], "tricky-store.status");
     assert_eq!(entries[0]["ok"], true);
     let raw = fs::read_to_string(env.data.join("var/logs/duckd.log")).unwrap();
     assert!(!raw.contains("\"data\""));
@@ -509,27 +324,4 @@ fn system_files_lists_matching_files() {
     assert!(names.contains(&"nested"));
     assert!(names.contains(&"keybox.xml"));
     assert!(!names.contains(&"notes.txt"));
-}
-
-#[test]
-fn linux_terminal_and_internal_workers_bypass_the_json_dispatcher() {
-    let environment = env("linux-foreground");
-    for args in [
-        vec!["linux-env", "shell", "sample"],
-        vec!["linux-env", "import-worker", "--token", "bad"],
-    ] {
-        let output = command(&environment).args(args).output().unwrap();
-        assert!(!output.status.success());
-        assert!(output.stdout.is_empty());
-        assert!(!output.stderr.is_empty());
-    }
-}
-
-#[test]
-fn linux_status_polling_does_not_fill_operation_history() {
-    let environment = env("linux-status-history");
-    for _ in 0..2 {
-        assert_eq!(run(&environment, &["linux-env", "status"])["ok"], true);
-    }
-    assert!(!environment.data.join("var/logs/duckd.log").exists());
 }

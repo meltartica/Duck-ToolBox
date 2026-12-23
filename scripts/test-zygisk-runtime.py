@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory(prefix="duck-runtime-") as directory:
     binary = directory / "runtime-test"
     cxx = [os.environ.get("CXX", "c++"), "-std=c++20", "-Wall", "-Wextra", "-Werror", "-pthread"]
     subprocess.run([*cxx,
-                    "-DDUCK_HAS_DEVICE_FAKER=1", "-DDUCK_HAS_LANGUAGE_SPOOF=1", "-I", str(SOURCE), "-I", str(HEADER),
+                    "-I", str(SOURCE), "-I", str(HEADER),
                     "-I", str(include), "-I", str(include / platform),
                     str(SOURCE / "tests/runtime.cpp"), str(SOURCE / "entry.cpp"),
                     str(SOURCE / "engine.cpp"), str(SOURCE / "channel.cpp"), "-o", str(binary)], check=True)

@@ -39,16 +39,6 @@ const routes = [
   "/settings",
   "/system",
   "/system/activity",
-  "/misc",
-  "/misc/language",
-  "/device-ids",
-  "/rkp-device",
-  "/tee-attestation",
-  "/kernel-modules",
-  "/linux-env",
-  "/rkp",
-  "/rkp?tab=profile",
-  "/rkp?tab=verify",
   "/tricky-store",
   "/tricky-store/keybox",
   "/tricky-store/policy",
@@ -90,22 +80,6 @@ for (const variant of variants) {
         expect(layout.scroll, JSON.stringify(layout)).toBeLessThanOrEqual(layout.width + 1)
       })
     }
-
-    test("confirmation remains within the screen and actions are reachable", async ({
-      page,
-      open,
-    }) => {
-      await open("/", { locale: "en" })
-      await expect(page.getByRole("heading").first()).toBeVisible()
-      await page.evaluate((scale) => {
-        document.documentElement.style.fontSize = `${16 * scale}px`
-      }, variant.scale)
-      await page.getByRole("button", { name: /Device RKP Issuer/ }).click()
-      const panel = page.getByRole("alertdialog")
-      await expectPanelFits(page, panel)
-      await panel.getByRole("button", { name: "Continue" }).scrollIntoViewIfNeeded()
-      await expect(panel.getByRole("button", { name: "Continue" })).toBeInViewport()
-    })
 
     test("provider editor scrolls without clipping fields or actions", async ({ page, open }) => {
       await open("/tricky-store/keybox", { locale: "en" })

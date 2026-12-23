@@ -10,14 +10,10 @@ import shutil
 import subprocess
 import tempfile
 import unittest
-import warnings
 
 spec = importlib.util.spec_from_file_location("package_module", Path(__file__).with_name("package-module.py"))
 package = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(package)
-build_spec = importlib.util.spec_from_file_location("build_device_faker", Path(__file__).with_name("build-device-faker.py"))
-build_faker = importlib.util.module_from_spec(build_spec)
-build_spec.loader.exec_module(build_faker)
 
 
 def git(root, *args):
@@ -33,9 +29,9 @@ class SourceCheckoutTest(unittest.TestCase):
             scripts = root / "scripts"
             engine.mkdir(parents=True)
             scripts.mkdir()
-            faker = root / "components/device-faker/manager"
-            faker.mkdir(parents=True)
-            (faker / "main.rs").write_text("faker source")
+            extra = root / "components/play-integrity/extra"
+            extra.mkdir(parents=True)
+            (extra / "lib.rs").write_text("extra source")
             source = engine / "main.rs"
             source.write_text("original")
             (scripts / "build-play-integrity.py").write_text("build")
@@ -55,7 +51,7 @@ class SourceCheckoutTest(unittest.TestCase):
                 package.check_source_checkout(commit, root)
             (scripts / "new-build-step.py").unlink()
             package.check_source_checkout(commit, root)
-            (faker / "main.rs").write_text("unpublished faker source")
+            (extra / "lib.rs").write_text("unpublished extra source")
             with self.assertRaisesRegex(ValueError, "unpublished"):
                 package.check_source_checkout(commit, root)
 
@@ -81,24 +77,6 @@ class SourceCheckoutTest(unittest.TestCase):
 
 
 class DistributionIntegrityTest(unittest.TestCase):
-    def test_language_contract_requires_both_metadata_and_the_version_marker(self):
-        with tempfile.TemporaryDirectory() as directory:
-            module = Path(directory)
-            payload = module / "play-integrity"
-            payload.mkdir()
-            manifest = {"embedded": {"language_contract": 1}}
-            marker = payload / "language-spoof.version"
-            for value in (None, b"", b"2\n", b"1", b"1\nextra"):
-                if value is not None:
-                    marker.write_bytes(value)
-                with self.subTest(value=value), self.assertRaisesRegex(ValueError, "language contract"):
-                    package.validate_language_contract(manifest, module)
-            marker.write_bytes(b"1\n")
-            package.validate_language_contract(manifest, module)
-            for invalid in ({}, {"embedded": {"language_contract": 2}}):
-                with self.assertRaisesRegex(ValueError, "language contract"):
-                    package.validate_language_contract(invalid, module)
-
     def test_repackaging_removes_legacy_source_archives_but_preserves_notices(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -143,48 +121,6 @@ class DistributionIntegrityTest(unittest.TestCase):
             self.assertEqual(list(root.glob("*.zip")), [archive])
 
 
-class DependencyLicenseTest(unittest.TestCase):
-    def test_root_license_does_not_supply_dependency_permission(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            (root / "LICENSE").write_text("Root project MIT license")
-            crate = root / "dependency"
-            crate.mkdir()
-            dependency = {"name": "unlicensed", "version": "1.0", "license": None,
-                          "license_file": None, "manifest_path": str(crate / "Cargo.toml")}
-            missing = build_faker.unlicensed_dependencies({"packages": [dependency]})
-            self.assertEqual(missing, ["unlicensed@1.0"])
-            with self.assertWarnsRegex(RuntimeWarning, "unlicensed@1.0"):
-                package.validate_dependency_licenses({"unlicensed_dependencies": missing})
-
-    def test_declared_license_file_must_exist_and_contain_text(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            crate = root / "crate"
-            crate.mkdir()
-            dependency = {"name": "custom-license", "version": "1.0", "license": None,
-                          "license_file": "../COPYING", "manifest_path": str(crate / "Cargo.toml")}
-            metadata = {"packages": [dependency]}
-            for content in [None, " \n", "Redistribution permission and original copyright"]:
-                if content is not None:
-                    (root / "COPYING").write_text(content)
-                missing = build_faker.unlicensed_dependencies(metadata)
-                self.assertEqual(missing, [] if content and content.strip() else ["custom-license@1.0"])
-            dependency["license_file"] = None
-            dependency["license"] = "MIT OR Apache-2.0"
-            self.assertEqual(build_faker.unlicensed_dependencies(metadata), [])
-            with warnings.catch_warnings(record=True) as recorded:
-                warnings.simplefilter("always")
-                package.validate_dependency_licenses({"unlicensed_dependencies": []})
-            self.assertEqual(recorded, [])
-
-    def test_older_or_invalid_build_metadata_cannot_skip_the_check(self):
-        for value in [{}, {"unlicensed_dependencies": None},
-                      {"unlicensed_dependencies": ""}, {"unlicensed_dependencies": [False]}]:
-            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "rebuild"):
-                package.validate_dependency_licenses(value)
-
-
 class NoticePreservationTest(unittest.TestCase):
     def test_exact_copies_pass_and_missing_or_truncated_notices_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -200,12 +136,8 @@ class NoticePreservationTest(unittest.TestCase):
                 copy("components/play-integrity/" + name,
                      "licenses/play-integrity/" + ("GPL-3.0.txt" if name == "LICENSE" else name))
             shutil.copytree(source / "components/play-integrity/licenses", module / "licenses/play-integrity", dirs_exist_ok=True)
-            for original, name in [("engine/LICENSE", "GPL-3.0.txt"), ("engine/NOTICES", "NOTICE"), ("UPSTREAM_REVISION", "UPSTREAM_REVISION")]:
-                copy("components/device-faker/" + original, "licenses/device-faker/" + name)
-            for name in ["LICENSE", "NOTICE", "README.md"]:
-                copy("components/language-spoof/" + name, "licenses/language-spoof/" + name)
             package.validate_component_notices(module=module)
-            for relative in ["LICENSE", "licenses/play-integrity/NOTICE", "licenses/play-integrity/zygisk-ISC.txt", "licenses/device-faker/NOTICE", "licenses/language-spoof/NOTICE", "licenses/language-spoof/LICENSE"]:
+            for relative in ["LICENSE", "licenses/play-integrity/NOTICE", "licenses/play-integrity/zygisk-ISC.txt", "licenses/play-integrity/HiddenApiBypass-Apache-2.0.txt"]:
                 path = module / relative
                 original = path.read_bytes()
                 for changed in [b"", b"truncated notice"]:

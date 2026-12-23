@@ -41,8 +41,7 @@
     "missing": "Відсутнє в цій збірці",
     "outdated": "Оновіть модуль",
     "checking": "Перевірка…",
-    "noHost": "Відкрийте Duck ToolBox через KernelSU, APatch або застосунок WebUI, щоб користуватися інструментами.",
-    "confirmTitle": "Перш ніж продовжити"
+    "noHost": "Відкрийте Duck ToolBox через KernelSU, APatch або застосунок WebUI, щоб користуватися інструментами."
   },
   "settings": {
     "appearance": "Вигляд",

@@ -5,7 +5,7 @@ import tailwindcss from "@tailwindcss/vite"
 import vue from "@vitejs/plugin-vue"
 import { defineConfig } from "vite"
 
-const liteFeatures = ["rkp", "rkp-device", "tricky-store"]
+const liteFeatures = ["tricky-store"]
 
 export default defineConfig(({ mode }) => ({
   // KernelSU serves webroot/ through WebViewAssetLoader, so assets must resolve relative
