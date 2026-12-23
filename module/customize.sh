@@ -59,7 +59,7 @@ if [ -f "$MODPATH/play-integrity/pif-engine" ]; then
   chmod 0755 "$MODPATH/play-integrity/pif-engine"
   PIF_ENGINE_MODULE="$MODPATH/play-integrity" \
     "$MODPATH/play-integrity/pif-engine" stage setup >/dev/null 2>&1 \
-    || abort "! Play Integrity engine setup failed."
+    || ui_print "! Play Integrity engine setup deferred to the next boot."
 fi
 
 ui_print " "
