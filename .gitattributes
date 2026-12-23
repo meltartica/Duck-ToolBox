@@ -2,3 +2,5 @@
 *.yml text eol=lf
 *.yaml text eol=lf
 module.prop text eol=lf
+components/play-integrity/scripts/*.txt text eol=lf
+components/play-integrity/scripts/*.prop text eol=lf
