@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/KernelSU-Modules/tools/main/schemas/module.schema.json
 schemaVersion: 1
 id: duck-toolbox
-name: Duck ToolBox
+name: Duck ToolBox Minimal
 summary: >-
   Android attestation toolbox with a Tricky Store, TEESimulator and OhMyKeymint
   manager in one WebUI.

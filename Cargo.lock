@@ -469,7 +469,7 @@ dependencies = [
 
 [[package]]
 name = "duck-core"
-version = "0.2.2-Stable"
+version = "0.2.3-Stable"
 dependencies = [
  "anyhow",
  "clap",
@@ -479,7 +479,7 @@ dependencies = [
 
 [[package]]
 name = "duck-freekeybox"
-version = "0.2.2-Stable"
+version = "0.2.3-Stable"
 dependencies = [
  "anyhow",
  "base64ct",
@@ -503,7 +503,7 @@ dependencies = [
 
 [[package]]
 name = "duck-platform"
-version = "0.2.2-Stable"
+version = "0.2.3-Stable"
 dependencies = [
  "anyhow",
  "duck-core",
@@ -516,7 +516,7 @@ dependencies = [
 
 [[package]]
 name = "duck-play-integrity"
-version = "0.2.2-Stable"
+version = "0.2.3-Stable"
 dependencies = [
  "anyhow",
  "clap",
@@ -528,7 +528,7 @@ dependencies = [
 
 [[package]]
 name = "duck-system"
-version = "0.2.2-Stable"
+version = "0.2.3-Stable"
 dependencies = [
  "anyhow",
  "clap",
@@ -543,7 +543,7 @@ dependencies = [
 
 [[package]]
 name = "duck-tricky-store"
-version = "0.2.2-Stable"
+version = "0.2.3-Stable"
 dependencies = [
  "anyhow",
  "base64ct",
@@ -571,7 +571,7 @@ dependencies = [
 
 [[package]]
 name = "duckd"
-version = "0.2.2-Stable"
+version = "0.2.3-Stable"
 dependencies = [
  "anyhow",
  "clap",
