@@ -8,12 +8,8 @@ use std::{
 
 use anyhow::{Context, Result, anyhow, bail};
 
-/// Exclusive, non-blocking whole-file lock for single-writer CLI sections. Uses POSIX
-/// `fcntl` record locks on Unix: some Android `/data` bind overlays reject `flock` with
-/// `EIO` even for root, while `fcntl` locks work everywhere ART works. A `WouldBlock`
-/// error means another process holds the lock; other errors are real failures.
 #[cfg(unix)]
-pub fn try_lock_exclusive(file: &File) -> std::io::Result<()> {
+fn fcntl_lock(file: &File, cmd: i32) -> std::io::Result<()> {
     use std::os::unix::io::AsRawFd;
 
     // `struct flock` on 64-bit Linux/bionic: l_type and l_whence are `short`, the
@@ -38,18 +34,35 @@ pub fn try_lock_exclusive(file: &File) -> std::io::Result<()> {
         l_len: 0, // whole file
         l_pid: 0,
     };
-    // SAFETY: F_SETLK takes a valid `struct flock` for this descriptor and retains no
-    // pointers after the call.
+    // SAFETY: F_SETLK/F_SETLKW takes a valid `struct flock` for this descriptor and retains
+    // no pointers after the call.
     #[allow(unsafe_code)]
-    let result = unsafe { fcntl(file.as_raw_fd(), 6, &mut lock) }; // F_SETLK
+    let result = unsafe { fcntl(file.as_raw_fd(), cmd, &mut lock) };
     if result == 0 {
         return Ok(());
     }
-    let error = std::io::Error::last_os_error();
-    if matches!(error.kind(), ErrorKind::WouldBlock) {
-        return Err(error);
+    Err(std::io::Error::last_os_error())
+}
+
+/// Exclusive, non-blocking whole-file lock for single-writer CLI sections. Uses POSIX
+/// `fcntl` record locks on Unix: some Android `/data` bind overlays reject `flock` with
+/// `EIO` or `EOPNOTSUPP` even for root, while `fcntl` locks work everywhere ART works. A
+/// `WouldBlock` error means another process holds the lock; other errors are real failures.
+#[cfg(unix)]
+pub fn try_lock_exclusive(file: &File) -> std::io::Result<()> {
+    fcntl_lock(file, 6) // F_SETLK
+}
+
+/// Blocking exclusive whole-file lock using POSIX `fcntl` (`F_SETLKW`) on Unix.
+#[cfg(unix)]
+pub fn lock_exclusive(file: &File) -> std::io::Result<()> {
+    loop {
+        match fcntl_lock(file, 7) {
+            // F_SETLKW
+            Err(error) if error.kind() == ErrorKind::Interrupted => continue,
+            result => return result,
+        }
     }
-    Err(error)
 }
 
 /// Same exclusive lock on Windows host builds, via the standard `flock` wrapper.
@@ -57,6 +70,12 @@ pub fn try_lock_exclusive(file: &File) -> std::io::Result<()> {
 pub fn try_lock_exclusive(file: &File) -> std::io::Result<()> {
     use std::io::Error;
     file.try_lock().map_err(Error::from)
+}
+
+/// Blocking exclusive whole-file lock on Windows host builds.
+#[cfg(not(unix))]
+pub fn lock_exclusive(file: &File) -> std::io::Result<()> {
+    file.lock()
 }
 
 /// Reads a UTF-8 file, returning `None` when it does not exist.

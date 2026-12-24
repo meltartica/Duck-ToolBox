@@ -121,7 +121,7 @@ pub fn lock_credentials(paths: &AppPaths) -> Result<CredentialLock> {
     let file = opts
         .open(&lock_path)
         .with_context(|| format!("open {}", lock_path.display()))?;
-    file.lock()
+    duck_core::fs::lock_exclusive(&file)
         .with_context(|| format!("lock {}", lock_path.display()))?;
     Ok(CredentialLock { _file: file })
 }
